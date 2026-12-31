@@ -1,6 +1,6 @@
 # Multi-stage Dockerfile for Spring Boot Application
 # Stage 1: Build the application
-FROM maven:3.9-eclipse-temurin-17 AS builder
+FROM maven:3.9.16-eclipse-temurin-17@sha256:1a352420f7aba21f5ad08df31bab55f74c013fb491f1ae8ab1dd7ff9ed698584 AS builder
 
 WORKDIR /app
 
@@ -13,7 +13,7 @@ COPY src ./src
 RUN mvn clean package -DskipTests
 
 # Stage 2: Create the runtime image
-FROM eclipse-temurin:17-jre
+FROM eclipse-temurin:17.0.21.1_2-jre@sha256:7b3f930567d8ba7b2abb76dda6a57a4ee8d626e561358e59913dd10a86284acf
 
 WORKDIR /app
 
