@@ -4,34 +4,42 @@
 
 @Library('jenkins-shared-library') _
 
+// Custom stage images are pinned by digest so a re-pointed upstream tag cannot run in the pipeline.
+// Bump tag and digest together on purpose.
+def MAVEN_IMAGE = 'maven:3.9.16-eclipse-temurin-17@sha256:1a352420f7aba21f5ad08df31bab55f74c013fb491f1ae8ab1dd7ff9ed698584'
+def ALPINE_IMAGE = 'alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e'
+
 containerPipeline(
     gitUrl: 'https://github.com/andriconda/spring-boot-helloworld.git',
     gitBranch: 'main',
+
+    // Per-pipeline Maven cache: custom stages must not share the agent-wide 'maven-repo' volume
+    mavenCache: 'maven-repo-spring-boot-helloworld',
     
     // Custom stages - executed dynamically at runtime
     customStages: [
         'Code Quality': [
             after: 'build',  // Runs after Build stage
-            container: 'maven:3.9-eclipse-temurin-17',
+            container: MAVEN_IMAGE,
             scriptFile: 'scripts/code-quality.sh',
             continueOnFailure: true
             // If this fails, pipeline fails (default behavior)
        ],
         'Integration Test': [
             after: 'test',  // Runs after Test stage
-            container: 'maven:3.9-eclipse-temurin-17',
+            container: MAVEN_IMAGE,
             script: 'mvn verify -Pintegration-test1',
             continueOnFailure: true  // Mark as UNSTABLE but continue
         ],
         'Vulnerability Report': [
             after: 'security',  // Runs after Security stage
-            container: 'alpine:latest',
+            container: ALPINE_IMAGE,
             script: 'cat dependency-tree.txt'
             //If this fails, pipeline fails
         ],
         'Performance Test': [
             after: 'package',  // Runs after Package stage
-            container: 'maven:3.9-eclipse-temurin-17',
+            container: MAVEN_IMAGE,
             scriptFile: 'scripts/performance-test.sh',
             continueOnFailure: true
         ]
